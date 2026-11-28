@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { STATUSES } from '../lib/partForm.ts'
 import { AXLE_LABELS, formatPrice, SIDE_LABELS, STATUS_BADGES } from '../lib/partLabels.ts'
 import type { Part, PartStatus } from '../types/part.ts'
@@ -9,9 +9,42 @@ const dropdownItemClassName =
   'flex w-full items-center p-2 text-start hover:bg-neutral-tertiary-medium rounded cursor-pointer'
 
 
+// Linha única só a partir do lg: abaixo disso as colunas ficariam estreitas demais e o texto seria cortado.
+// No lg+ as colunas são definidas uma vez na lista (<ul>) e cada card usa subgrid, então ficam alinhadas
+// entre os cards mesmo com larguras "auto": Categoria/Carro/Posição/Qtd./Preço/Status ocupam só o que o
+// conteúdo precisa e o nome (minmax(10rem,1fr)) fica com o espaço que sobra.
+// A coluna da foto (5.25rem) é um pouco maior que a foto (size-16 = 4rem) para afastar o texto da imagem.
+export const partListClassName =
+  'flex flex-col gap-3 lg:grid lg:grid-cols-[5.25rem_minmax(10rem,1fr)_repeat(6,auto)]'
+export const partListItemClassName = 'lg:col-span-full lg:grid lg:grid-cols-subgrid'
 export const partRowGridClassName =
-  'grid grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 md:grid-cols-[4rem_minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1.2fr)_minmax(0,0.6fr)_minmax(0,1fr)_8rem] md:gap-x-4'
-const cellClassName = 'col-span-2 m-0 truncate text-sm text-body md:col-span-1'
+  'grid grid-cols-[5.25rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 lg:col-span-full lg:grid-cols-subgrid'
+const cellClassName = 'col-span-2 lg:col-span-1'
+const cellLabelClassName = 'm-0 hidden mb-0.5 text-xs font-medium uppercase tracking-wide text-body lg:block'
+const cellValueClassName = 'm-0 truncate text-sm text-body lg:text-heading'
+// Valores que não podem ser cortados: sem truncate e sem min-w-0, a coluna "auto" nunca fica menor que eles.
+const nowrapValueClassName = 'm-0 whitespace-nowrap text-sm text-body tabular-nums lg:text-heading'
+
+interface InfoCellProps {
+  /** Rótulo da coluna; só aparece na linha única (lg+), onde as informações ficam lado a lado. */
+  label: string
+  children: ReactNode
+  className?: string
+  valueClassName?: string
+  /** Texto completo no tooltip, para valores que podem ser cortados. */
+  title?: string
+}
+
+function InfoCell({ label, children, className = '', valueClassName = cellValueClassName, title }: InfoCellProps) {
+  return (
+    <div className={`${cellClassName} ${className}`}>
+      <p className={cellLabelClassName}>{label}</p>
+      <p className={valueClassName} title={title}>
+        {children}
+      </p>
+    </div>
+  )
+}
 
 export function StatusBadge({ status }: { status: PartStatus }) {
   const badge = STATUS_BADGES[status]
@@ -167,7 +200,7 @@ export default function PartCard({ part, onOpen, onStatusChange }: PartCardProps
     <div
       className={`${partRowGridClassName} relative isolate w-full px-3 py-2 text-start bg-neutral-secondary-medium border border-default-strong rounded-base shadow-xs select-none transition duration-200 ease-out hover:bg-neutral-tertiary-medium hover:shadow-lg hover:-translate-y-0.5 has-[[aria-expanded=true]]:z-10 motion-reduce:transition-none`}
     >
-      <div className="row-span-6 size-16 self-start overflow-hidden rounded-base md:row-span-1 md:self-center">
+      <div className="row-span-6 size-16 self-start overflow-hidden rounded-base lg:row-span-1 lg:self-center">
         {cover ? (
           <img src={cover} alt={part.name} loading="lazy" className="h-full w-full object-cover" />
         ) : (
@@ -175,36 +208,47 @@ export default function PartCard({ part, onOpen, onStatusChange }: PartCardProps
         )}
       </div>
 
-      <h3 className="m-0 min-w-0 truncate text-lg font-bold text-heading md:text-xl">
+      {/* O nome quebra em até 2 linhas em vez de ser cortado numa só; o title mostra o nome completo no hover. */}
+      <h3 className="m-0 min-w-0 text-lg font-bold text-heading lg:text-xl">
         <button
           type="button"
           onClick={() => onOpen(part)}
           aria-haspopup="dialog"
-          className="max-w-full truncate text-start cursor-pointer [-webkit-tap-highlight-color:transparent] focus:outline-none after:absolute after:inset-0 after:rounded-base focus-visible:after:ring-4 focus-visible:after:ring-brand-medium"
+          title={part.name}
+          className="max-w-full text-start cursor-pointer [-webkit-tap-highlight-color:transparent] focus:outline-none after:absolute after:inset-0 after:rounded-base focus-visible:after:ring-4 focus-visible:after:ring-brand-medium"
         >
-          {part.name}
+          <span className="line-clamp-2 break-words">{part.name}</span>
         </button>
       </h3>
 
-      {/* Colunas vazias continuam renderizadas no md+ para não desalinhar a "tabela". */}
-      <p className={`${cellClassName} ${part.category ? '' : 'hidden md:block'}`}>{part.category || '—'}</p>
+      {/* Colunas vazias continuam renderizadas no lg+ para não desalinhar a "tabela". */}
+      <InfoCell
+        label="Categoria"
+        title={part.category}
+        className={`min-w-0 ${part.category ? '' : 'hidden lg:block'}`}
+      >
+        {part.category || '—'}
+      </InfoCell>
 
-      <p className={cellClassName}>
+      {/* Carro quebra linha (com largura máxima no lg+) em vez de ser cortado. */}
+      <InfoCell label="Carro" valueClassName="m-0 break-words text-sm text-body lg:max-w-52 lg:text-heading">
         {brand} {model}
         {part.color && ` · ${part.color}`}
-      </p>
+      </InfoCell>
 
-      <p className={`${cellClassName} ${position ? '' : 'hidden md:block'}`}>{position || '—'}</p>
+      <InfoCell label="Posição" title={position} className={`min-w-0 ${position ? '' : 'hidden lg:block'}`}>
+        {position || '—'}
+      </InfoCell>
 
-      <p className={`${cellClassName} tabular-nums`}>
+      <InfoCell label="Qtd." valueClassName={nowrapValueClassName}>
         {part.quantity} {part.quantity === 1 ? 'unidade' : 'unidades'}
-      </p>
+      </InfoCell>
 
-      <p className="col-span-2 m-0 truncate text-base font-semibold text-heading tabular-nums md:col-span-1">
+      <InfoCell label="Preço" valueClassName="m-0 whitespace-nowrap text-base font-semibold text-heading tabular-nums">
         {formatPrice(part.salePrice)}
-      </p>
+      </InfoCell>
 
-      <div className="col-start-3 row-start-1 flex justify-end self-start md:col-start-auto md:row-start-auto md:self-center">
+      <div className="col-start-3 row-start-1 flex justify-end self-start lg:col-start-auto lg:row-start-auto lg:self-center">
         {part.id ? (
           <StatusDropdown
             id={`part-status-${part.id}`}

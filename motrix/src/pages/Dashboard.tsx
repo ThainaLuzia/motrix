@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import CreatePartModal from '../components/CreatePartModal.tsx'
 import Navbar, { type NavbarUser } from '../components/Navbar.tsx'
-import PartCard from '../components/PartCard.tsx'
+import PartCard, { partListClassName, partListItemClassName } from '../components/PartCard.tsx'
 import PartModal from '../components/PartModal.tsx'
 import Skeleton from '../components/Skeleton.tsx'
 import { primaryButtonClassName } from '../components/PartFormFields.tsx'
@@ -206,9 +206,9 @@ export default function Dashboard() {
           {!isLoading && filteredParts.length > 0 && (
             // Ordem do backend (created_at desc); peças novas entram no topo via handleCreate.
             // p-2 dá folga para o efeito de hover não ser cortado pelo overflow do contêiner.
-            <ul className="mt-4 flex flex-col gap-3 p-2">
+            <ul className={`${partListClassName} mt-4 p-2`}>
               {filteredParts.map((part, index) => (
-                <li key={part.id ?? index}>
+                <li key={part.id ?? index} className={partListItemClassName}>
                   <PartCard part={part} onOpen={setOpenPart} onStatusChange={handleStatusChange} />
                 </li>
               ))}
