@@ -1,0 +1,107 @@
+/* ===== Transição: saída em cascata → revelação circular → entrada em cascata ===== */
+
+.stage {
+  /* ajuste fino */
+  --rt-reveal: 0.85s; /* duração do círculo */
+  --rt-out-step: 30ms; /* intervalo da cascata de saída */
+  --rt-in-step: 60ms; /* intervalo da cascata de entrada */
+  --rt-in-start: 520ms; /* quando os itens da 2ª tela começam a entrar */
+  --rt-back-start: 480ms; /* quando os itens da 1ª tela voltam */
+
+  --rt-ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --rt-ease-inout: cubic-bezier(0.76, 0, 0.24, 1);
+  --rt-ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  min-height: 100svh;
+}
+
+/* ---------- 1ª tela: itens saem (sobem + desfocam) ---------- */
+.first [data-rt] {
+  transition:
+    opacity 0.5s var(--rt-ease-out),
+    transform 0.6s var(--rt-ease-out),
+    filter 0.5s;
+  transition-delay: calc(var(--rt-i, 0) * 45ms + var(--rt-back-start));
+}
+.open .first [data-rt] {
+  opacity: 0;
+  transform: translateY(-16px) scale(0.985);
+  filter: blur(6px);
+  transition-delay: calc(var(--rt-i, 0) * var(--rt-out-step));
+  pointer-events: none;
+}
+
+/* Depois que a 2ª tela cobriu tudo, a 1ª deixa de ocupar altura (sem rolagem "fantasma"). */
+.settled .first {
+  max-height: 100svh;
+  overflow: hidden;
+}
+
+/* ---------- 2ª tela: revelada em círculo a partir do clique ---------- */
+.second {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow: auto;
+  background: var(--bg);
+  visibility: hidden;
+  pointer-events: none;
+  clip-path: circle(0px at var(--rt-ox) var(--rt-oy));
+  transition: clip-path var(--rt-reveal) var(--rt-ease-inout) 0.22s;
+}
+.revealing .second,
+.open .second {
+  visibility: visible;
+}
+.open .second {
+  clip-path: circle(160vmax at var(--rt-ox) var(--rt-oy));
+  transition-delay: 0.1s;
+  pointer-events: auto;
+}
+
+/* Mesma moldura do #root (index.css), para a 2ª tela casar com a rota real. */
+.frame {
+  width: 1126px;
+  max-width: 100%;
+  min-height: 100svh;
+  margin: 0 auto;
+  border-inline: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+/* ---------- 2ª tela: itens entram em cascata ---------- */
+.second [data-rt] {
+  opacity: 0;
+  transform: translateY(20px);
+  transition:
+    opacity 0.25s,
+    transform 0.25s;
+  transition-delay: calc(var(--rt-i, 0) * 20ms);
+}
+.open .second [data-rt] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.6s var(--rt-ease-out),
+    transform 0.8s var(--rt-ease-spring);
+  transition-delay: calc(var(--rt-i, 0) * var(--rt-in-step) + var(--rt-in-start));
+}
+
+/* Opcional: use data-rt="pop" num cartão para ele entrar com um leve zoom */
+.second [data-rt='pop'] {
+  transform: translateY(28px) scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage [data-rt],
+  .second {
+    transition-duration: 0.01s !important;
+    transition-delay: 0s !important;
+    filter: none !important;
+  }
+}

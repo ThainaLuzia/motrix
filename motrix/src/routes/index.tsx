@@ -1,7 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router'
-import App from '../App.tsx'
-import Login from '../pages/Login.tsx'
+import Landing from '../pages/Landing.tsx'
 
 const Dashboard = lazy(() => import('../pages/Dashboard.tsx'))
 
@@ -9,8 +8,11 @@ export default function AppRoutes() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<App />} />
-        <Route path="/login" element={<Login />} />
+        {/* Home e Login compartilham o layout para a transição entre elas. */}
+        <Route element={<Landing />}>
+          <Route index />
+          <Route path="login" />
+        </Route>
         <Route
           path="/dashboard"
           element={

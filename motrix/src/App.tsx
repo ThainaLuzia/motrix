@@ -1,33 +1,45 @@
+import type { CSSProperties, MouseEvent } from 'react'
 import { useNavigate } from 'react-router'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
 import './App.css'
 import { useScrollFade } from './hooks/useScrollFade'
 import { BubbleText } from './components/BubbleText'
+import type { LandingState } from './pages/Landing'
+
+/** Ordem do item na cascata da transição de tela (ver RevealTransition). */
+const rtOrder = (i: number) => ({ '--rt-i': i }) as CSSProperties
 
 function App() {
   const navigate = useNavigate()
   useScrollFade()
 
+  // O círculo da tela de login nasce do ponto clicado (ou do centro do botão, via teclado).
+  function handleLoginClick(event: MouseEvent<HTMLButtonElement>) {
+    const rect = event.currentTarget.getBoundingClientRect()
+    const fromPointer = event.detail > 0
+    const state: LandingState = {
+      rtOrigin: {
+        x: fromPointer ? event.clientX : rect.left + rect.width / 2,
+        y: fromPointer ? event.clientY : rect.top + rect.height / 2,
+      },
+    }
+    navigate('/login', { state })
+  }
+
   return (
     <>
       <section id="center" className="fade-on-scroll">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div id="text">
+        <div id="text" data-rt style={rtOrder(1)}>
           <BubbleText text="Bem-vindo ao Motrix!" />
           <p>
            Seu aplicativo de catalogo de peças de automoveis.
           </p>
         </div>
+        {/* Wrapper com data-rt para não sobrescrever as transições próprias do .LoginButton */}
+        <div data-rt style={rtOrder(2)} className="flex w-full justify-center">
         <button
           type="button"
           className="LoginButton group relative inline-flex items-center justify-center overflow-hidden"
-          onClick={() => navigate('/login')}
+          onClick={handleLoginClick}
         >
           <span
             aria-hidden="true"
@@ -49,18 +61,19 @@ function App() {
           </span>
           <span>Login</span>
         </button>
+        </div>
       </section>
 
       <div className="ticks" style={{ marginTop: '5px' }}></div>
 
       <section id="next-steps" className="fade-on-scroll">
         <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
+          <svg className="icon" role="presentation" aria-hidden="true" data-rt style={rtOrder(3)}>
             <use href="/icons.svg#social-icon"></use>
           </svg>
-          <h2 >Fale Conosco!</h2>
-          <p>Veja nossas formas de contato!</p>
-          <ul>
+          <h2 data-rt style={rtOrder(4)}>Fale Conosco!</h2>
+          <p data-rt style={rtOrder(5)}>Veja nossas formas de contato!</p>
+          <ul data-rt style={rtOrder(6)}>
             <li>
               <a href="https://github.com/ThainaLuzia" target="_blank">
                 <svg

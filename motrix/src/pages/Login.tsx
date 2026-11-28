@@ -1,5 +1,6 @@
-import { useEffect, useState, type SubmitEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { useEffect, useState, type CSSProperties, type SubmitEvent } from 'react'
+import { useLocation, useNavigate } from 'react-router'
+import type { LandingState } from './Landing.tsx'
 import { supabase } from '../lib/supabase.ts'
 
 const TITLE = 'Faça seu Login'
@@ -8,11 +9,22 @@ const DELETE_SPEED_MS = 40
 const PAUSE_AFTER_TYPE_MS = 2000
 const PAUSE_AFTER_DELETE_MS = 500
 
+/** Ordem do item na cascata da transição de tela (ver RevealTransition). */
+const rtOrder = (i: number) => ({ '--rt-i': i }) as CSSProperties
+
 const inputClassName =
   'block w-full ps-9 py-2.5 bg-neutral-secondary-medium border border-default-strong text-heading text-sm rounded-base focus:ring-brand focus:border-brand shadow-xs placeholder:text-body'
 
 export default function Login() {
   const navigate = useNavigate()
+  const location = useLocation()
+
+  // Veio da home pelo botão Login: volta no histórico (o círculo fecha no ponto do clique).
+  // Acesso direto a /login: substitui pela home, para o "voltar" do navegador não reabrir o login.
+  function handleBack() {
+    if ((location.state as LandingState | null)?.rtOrigin) navigate(-1)
+    else navigate('/', { replace: true })
+  }
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
@@ -72,7 +84,30 @@ export default function Login() {
   return (
     <section className="flex flex-1 items-center justify-center px-4 py-8 sm:px-6">
       <div className="w-full max-w-sm text-left">
-        <h1 className="text-center" aria-label={TITLE}>
+        <button
+          type="button"
+          onClick={handleBack}
+          data-rt
+          style={rtOrder(0)}
+          className="group inline-flex items-center gap-2 text-sm font-medium text-body hover:text-[#bed084] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#bed084] rounded-base px-1 py-0.5 cursor-pointer"
+        >
+          <svg
+            className="w-4 h-4 transition-transform duration-200 group-hover:-translate-x-0.5 motion-reduce:transition-none"
+            aria-hidden="true"
+            viewBox="0 0 15 15"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M6.85355 3.14645C7.04882 3.34171 7.04882 3.65829 6.85355 3.85355L3.70711 7H12.5C12.7761 7 13 7.22386 13 7.5C13 7.77614 12.7761 8 12.5 8H3.70711L6.85355 11.1464C7.04882 11.3417 7.04882 11.6583 6.85355 11.8536C6.65829 12.0488 6.34171 12.0488 6.14645 11.8536L2.14645 7.85355C1.95118 7.65829 1.95118 7.34171 2.14645 7.14645L6.14645 3.14645C6.34171 2.95118 6.65829 2.95118 6.85355 3.14645Z"
+              fill="currentColor"
+              fillRule="evenodd"
+              clipRule="evenodd"
+            />
+          </svg>
+          Voltar
+        </button>
+        <h1 className="text-center" aria-label={TITLE} data-rt style={rtOrder(1)}>
           <span aria-hidden="true">{TITLE.slice(0, visibleLength)}</span>
           <span
             aria-hidden="true"
@@ -80,7 +115,7 @@ export default function Login() {
           />
         </h1>
         <form className="space-y-5" onSubmit={handleSubmit}>
-          <div>
+          <div data-rt style={rtOrder(2)}>
             <label htmlFor="email" className="block mb-2.5 text-sm font-medium text-heading">
               Seu Email
             </label>
@@ -118,7 +153,7 @@ export default function Login() {
             </div>
           </div>
 
-          <div>
+          <div data-rt style={rtOrder(3)}>
             <label htmlFor="password" className="block mb-2.5 text-sm font-medium text-heading">
               Sua Senha
             </label>
@@ -157,7 +192,7 @@ export default function Login() {
                 aria-describedby={error ? 'login-error' : undefined}
                 onChange={() => setError('')}
                 className={`${inputClassName} pe-10`}
-                placeholder="••••••••"
+                placeholder="Digite sua senha aqui..."
               />
               <button
                 type="button"
@@ -215,6 +250,8 @@ export default function Login() {
 
           <button
             type="submit"
+            data-rt
+            style={rtOrder(4)}
             disabled={isLoading}
             aria-busy={isLoading}
             className="inline-flex w-full items-center justify-center text-[#16171d] bg-[#bed084] hover:bg-[#a9bd6c] focus:ring-4 focus:ring-brand-medium shadow-xs font-medium rounded-base text-sm px-4 py-2.5 focus:outline-none cursor-pointer disabled:cursor-wait disabled:opacity-80"
