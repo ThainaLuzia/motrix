@@ -15,6 +15,7 @@ import {
   fetchCategories,
   fetchParts,
   updatePart,
+  type PhotoChanges,
 } from '../services/parts.ts'
 import type { Category, Part, PartStatus } from '../types/part.ts'
 
@@ -102,8 +103,8 @@ export default function Dashboard() {
     setParts((current) => [saved, ...current])
   }
 
-  async function handleSave(id: string, part: Part) {
-    const saved = await updatePart(id, part)
+  async function handleSave(id: string, part: Part, photoChanges?: PhotoChanges) {
+    const saved = await updatePart(id, part, photoChanges)
     setParts((current) => current.map((item) => (item.id === id ? saved : item)))
   }
 

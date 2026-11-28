@@ -79,7 +79,9 @@ async function signPhotoUrls(paths: string[]) {
 }
 
 function withPhotoUrls(part: Part, paths: string[], urls: Map<string, string>): Part {
-  return { ...part, photoUrls: paths.flatMap((path) => urls.get(path) ?? []) }
+  // Só entram as fotos que conseguiram URL, mantendo photoPaths[i] alinhado com photoUrls[i].
+  const signed = paths.filter((path) => urls.has(path))
+  return { ...part, photoPaths: signed, photoUrls: signed.map((path) => urls.get(path)!) }
 }
 
 /** numeric(12,2) pode chegar como string; converte para number. */
@@ -160,7 +162,7 @@ export async function fetchParts(): Promise<Part[]> {
  * Caminho: <user_id>/<peca_id>/<uuid>.<ext> (validado pelo trigger validar_propriedade_e_caminho_foto).
  * Se algo falhar, remove os arquivos já enviados e relança o erro.
  */
-async function uploadPartPhotos(partId: string, photos: File[]) {
+async function uploadPartPhotos(partId: string, photos: File[], startPosition = 0) {
   const { data: sessionData } = await supabase.auth.getSession()
   const userId = sessionData.session?.user.id
   if (!userId) throw new Error('Sessão expirada. Faça login novamente.')
@@ -168,7 +170,8 @@ async function uploadPartPhotos(partId: string, photos: File[]) {
   const uploadedPaths: string[] = []
   try {
     const rows = []
-    for (const [position, file] of photos.entries()) {
+    for (const [index, file] of photos.entries()) {
+      const position = startPosition + index
       if (!isAllowedPhoto(file)) {
         throw new Error(`A foto "${file.name}" precisa ser PNG, JPG ou WEBP de até 5 MB.`)
       }
@@ -252,9 +255,46 @@ export async function createPart(part: Part): Promise<Part> {
   return withPhotoUrls({ ...fromRow(data), photos: part.photos }, storagePaths, urls)
 }
 
-/** Atualiza os dados da peça (as fotos não mudam) e devolve a linha salva, com updated_at novo. */
-export async function updatePart(id: string, part: Part): Promise<Part> {
+/** Alterações nas fotos de uma peça já salva. */
+export interface PhotoChanges {
+  /** storage_path das fotos a apagar. */
+  removedPaths: string[]
+  /** Fotos novas, adicionadas depois das que já existem. */
+  added: File[]
+}
+
+/** Apaga as linhas de peca_fotos e depois os arquivos (se o Storage falhar, só sobra o arquivo órfão). */
+async function removePartPhotos(partId: string, paths: string[]) {
   const { data, error } = await supabase
+    .from('peca_fotos')
+    .delete()
+    .eq('peca_id', partId)
+    .in('storage_path', paths)
+    .select('storage_path')
+  if (error) throw toFriendlyError(error)
+  // Com RLS, apagar linha sem permissão não dá erro: só volta vazio.
+  if (data.length < paths.length) throw new Error('Sem permissão para remover algumas fotos.')
+
+  const { error: storageError } = await supabase.storage.from(PHOTOS_BUCKET).remove(paths)
+  if (storageError) console.error('Falha ao remover fotos do Storage:', storageError.message)
+}
+
+async function fetchPartRow(id: string) {
+  const { data, error } = await supabase
+    .from('pecas')
+    .select(PART_COLUMNS)
+    .eq('id', id)
+    .single<PartRow>()
+  if (error) throw toFriendlyError(error)
+  return data
+}
+
+/**
+ * Atualiza os dados da peça e, se houver photoChanges, remove/adiciona fotos.
+ * Devolve a linha salva, com updated_at novo e as fotos atuais.
+ */
+export async function updatePart(id: string, part: Part, photoChanges?: PhotoChanges): Promise<Part> {
+  const { data: updated, error } = await supabase
     .from('pecas')
     .update(toRowValues(part))
     .eq('id', id)
@@ -262,9 +302,22 @@ export async function updatePart(id: string, part: Part): Promise<Part> {
     .single<PartRow>()
   if (error) throw toFriendlyError(error)
 
-  const paths = photoPaths(data)
+  let row = updated
+  const removedPaths = photoChanges?.removedPaths ?? []
+  const added = photoChanges?.added ?? []
+  if (removedPaths.length > 0 || added.length > 0) {
+    if (removedPaths.length > 0) await removePartPhotos(id, removedPaths)
+    if (added.length > 0) {
+      const lastPosition = Math.max(-1, ...(updated.peca_fotos ?? []).map((photo) => photo.position))
+      await uploadPartPhotos(id, added, lastPosition + 1)
+    }
+    // Relê a peça para devolver a lista de fotos já atualizada.
+    row = await fetchPartRow(id)
+  }
+
+  const paths = photoPaths(row)
   const urls = await signPhotoUrls(paths)
-  return withPhotoUrls(fromRow(data), paths, urls)
+  return withPhotoUrls(fromRow(row), paths, urls)
 }
 
 /**

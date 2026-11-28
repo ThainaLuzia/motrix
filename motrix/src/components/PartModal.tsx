@@ -23,6 +23,9 @@ import PartFormFields, {
   primaryButtonClassName,
   secondaryButtonClassName,
 } from './PartFormFields.tsx'
+import PhotoGallery, { type GalleryPhoto } from './PhotoGallery.tsx'
+import { formatFileSize, useNewPhotos } from '../lib/newPhotos.ts'
+import type { PhotoChanges } from '../services/parts.ts'
 
 interface PartModalProps {
   /** Peça aberta; null mantém o modal fechado. */
@@ -31,8 +34,8 @@ interface PartModalProps {
   /** Cria a categoria no banco e devolve a linha criada. */
   onAddCategory: (name: string) => Promise<Category>
   onClose: () => void
-  /** Salva as alterações no banco; deve lançar erro se falhar. */
-  onSave: (id: string, part: Part) => Promise<void>
+  /** Salva as alterações (dados e fotos) no banco; deve lançar erro se falhar. */
+  onSave: (id: string, part: Part, photoChanges?: PhotoChanges) => Promise<void>
   /** Exclui a peça do banco; deve lançar erro se falhar. */
   onDelete: (id: string) => Promise<void>
 }
@@ -58,20 +61,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       <h3 className={legendClassName}>{title}</h3>
       {children}
     </section>
-  )
-}
-
-function PartPhotos({ part }: { part: Part }) {
-  const urls = part.photoUrls ?? []
-  if (urls.length === 0) return <p className="m-0 text-sm text-body">Nenhuma foto cadastrada.</p>
-  return (
-    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-      {urls.map((url, index) => (
-        <li key={url} className="aspect-[4/3] overflow-hidden rounded-base">
-          <img src={url} alt={`${part.name} — foto ${index + 1}`} className="h-full w-full object-cover" />
-        </li>
-      ))}
-    </ul>
   )
 }
 
@@ -106,6 +95,32 @@ function PartEditor({ part, categories, onAddCategory, onClose, onSave, onDelete
   const [isSaving, setIsSaving] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState('')
+  // Fotos removidas/adicionadas só vão para o banco ao clicar em Salvar.
+  const [removedPaths, setRemovedPaths] = useState<string[]>([])
+  const newPhotos = useNewPhotos()
+
+  const savedPhotos: GalleryPhoto[] = (part.photoPaths ?? [])
+    .map((path, index) => ({ id: path, url: part.photoUrls?.[index] ?? '' }))
+    .filter((photo) => photo.url && !removedPaths.includes(photo.id))
+  const galleryPhotos: GalleryPhoto[] = [
+    ...savedPhotos,
+    ...newPhotos.photos.map((photo) => ({
+      id: photo.id,
+      url: photo.url,
+      name: photo.file.name,
+      detail: `Nova · ${formatFileSize(photo.file.size)}`,
+    })),
+  ]
+
+  function addPhotos(files: File[]) {
+    newPhotos.add(files)
+    setError('')
+  }
+
+  function removePhoto(id: string) {
+    if (!newPhotos.remove(id)) setRemovedPaths((current) => [...current, id])
+    setError('')
+  }
 
   function update<K extends keyof FormState>(field: K, value: FormState[K]) {
     setForm((current) => ({ ...current, [field]: value }))
@@ -125,7 +140,11 @@ function PartEditor({ part, categories, onAddCategory, onClose, onSave, onDelete
     const categoryName = categories.find((c) => c.id === form.categoryId)?.name ?? part.category
     setIsSaving(true)
     try {
-      await onSave(part.id, partFromForm(form, categoryName, manualTags))
+      const photoChanges: PhotoChanges = {
+        removedPaths,
+        added: newPhotos.photos.map((photo) => photo.file),
+      }
+      await onSave(part.id, partFromForm(form, categoryName, manualTags), photoChanges)
     } catch (err) {
       setError(`Não foi possível salvar as alterações: ${(err as Error).message}`)
       setIsSaving(false)
@@ -188,7 +207,15 @@ function PartEditor({ part, categories, onAddCategory, onClose, onSave, onDelete
 
         <div className="min-h-0 flex-1 space-y-8 overflow-y-auto overscroll-contain px-4 py-6 sm:px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <Section title="Fotos">
-            <PartPhotos part={part} />
+            <PhotoGallery
+              photos={galleryPhotos}
+              inputId="edit-part-photos"
+              altPrefix={`${part.name} — foto`}
+              onAdd={addPhotos}
+              onRemove={removePhoto}
+              disabled={isBusy}
+              error={newPhotos.error}
+            />
           </Section>
 
           <PartFormFields
