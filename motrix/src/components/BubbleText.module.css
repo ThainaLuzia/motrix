@@ -1,0 +1,40 @@
+.bubbleText {
+  font-weight: 200;
+  cursor: default;
+}
+
+.hoverText {
+  transition:
+    0.35s font-weight,
+    0.35s color;
+}
+
+/* Letra sob o cursor */
+.hoverText:hover {
+  font-weight: 900;
+  color: #bed084;
+}
+
+/* Vizinhas à direita */
+.hoverText:hover + .hoverText {
+  font-weight: 500;
+  color: #d6e2ae;
+}
+.hoverText:hover + .hoverText + .hoverText {
+  font-weight: 300;
+}
+
+/* Vizinhas à esquerda */
+.hoverText:has(+ .hoverText:hover) {
+  font-weight: 500;
+  color: #d6e2ae;
+}
+.hoverText:has(+ .hoverText + .hoverText:hover) {
+  font-weight: 300;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hoverText {
+    transition: none;
+  }
+}
