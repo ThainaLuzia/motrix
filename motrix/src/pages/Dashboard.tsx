@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import CreatePartModal from '../components/CreatePartModal.tsx'
 import Navbar, { type NavbarUser } from '../components/Navbar.tsx'
 import PartCard, { partListClassName, partListItemClassName } from '../components/PartCard.tsx'
+import Pagination from '../components/Pagination.tsx'
 import PartModal from '../components/PartModal.tsx'
 import Skeleton from '../components/Skeleton.tsx'
 import { primaryButtonClassName } from '../components/PartFormFields.tsx'
@@ -20,6 +21,7 @@ import {
 import type { Category, Part, PartStatus } from '../types/part.ts'
 
 const ALL_CATEGORIES = 'Todas as categorias'
+const PAGE_SIZE = 10
 
 /** Minúsculas e sem acentos, para a busca ignorar caixa e acentuação. */
 function normalize(text: string) {
@@ -36,6 +38,7 @@ export default function Dashboard() {
   const [loadError, setLoadError] = useState('')
   const [isLoading, setIsLoading] = useState(true)
   const [openPart, setOpenPart] = useState<Part | null>(null)
+  const [page, setPage] = useState(1)
   const [user, setUser] = useState<NavbarUser | null>(null)
 
   // Sem sessão o RLS bloqueia tudo (e pecas.user_id = auth.uid()), então volta para o login.
@@ -87,6 +90,30 @@ export default function Dashboard() {
 
   const isFiltering = category !== ALL_CATEGORIES || normalize(query) !== ''
 
+  // Paginação local. A página é limitada ao total, para não ficar numa página vazia quando
+  // peças são excluídas ou o filtro reduz a lista.
+  const totalPages = Math.max(1, Math.ceil(filteredParts.length / PAGE_SIZE))
+  const currentPage = Math.min(page, totalPages)
+  const pagedParts = useMemo(
+    () => filteredParts.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
+    [filteredParts, currentPage],
+  )
+
+  function handleQueryChange(value: string) {
+    setQuery(value)
+    setPage(1)
+  }
+
+  function handleCategoryChange(value: string) {
+    setCategory(value)
+    setPage(1)
+  }
+
+  function handlePageChange(next: number) {
+    setPage(next)
+    document.getElementById('dashboard')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   const categoryOptions = useMemo(
     () => [ALL_CATEGORIES, ...categories.map((c) => c.name)],
     [categories],
@@ -130,10 +157,10 @@ export default function Dashboard() {
     <>
       <Navbar
         query={query}
-        onQueryChange={setQuery}
+        onQueryChange={handleQueryChange}
         category={category}
         categoryOptions={categoryOptions}
-        onCategoryChange={setCategory}
+        onCategoryChange={handleCategoryChange}
         user={user}
         onSignOut={handleSignOut}
       />
@@ -206,13 +233,21 @@ export default function Dashboard() {
           {!isLoading && filteredParts.length > 0 && (
             // Ordem do backend (created_at desc); peças novas entram no topo via handleCreate.
             // p-2 dá folga para o efeito de hover não ser cortado pelo overflow do contêiner.
-            <ul className={`${partListClassName} mt-4 p-2`}>
-              {filteredParts.map((part, index) => (
-                <li key={part.id ?? index} className={partListItemClassName}>
-                  <PartCard part={part} onOpen={setOpenPart} onStatusChange={handleStatusChange} />
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className={`${partListClassName} mt-4 p-2`}>
+                {pagedParts.map((part, index) => (
+                  <li key={part.id ?? index} className={partListItemClassName}>
+                    <PartCard part={part} onOpen={setOpenPart} onStatusChange={handleStatusChange} />
+                  </li>
+                ))}
+              </ul>
+              <Pagination
+                page={currentPage}
+                pageSize={PAGE_SIZE}
+                totalItems={filteredParts.length}
+                onPageChange={handlePageChange}
+              />
+            </>
           )}
         </div>
 
