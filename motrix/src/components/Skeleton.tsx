@@ -15,7 +15,7 @@ function PartCardSkeleton() {
     <div
       className={`${partRowGridClassName} w-full px-3 py-2 bg-neutral-secondary-medium border border-default-strong rounded-base shadow-xs`}
     >
-      <div className="row-span-5 size-16 self-start rounded-base bg-neutral-quaternary md:row-span-1 md:self-center" />
+      <div className="row-span-6 size-16 self-start rounded-base bg-neutral-quaternary md:row-span-1 md:self-center" />
       {/* Nome */}
       <div className="flex h-7 items-center">
         <div className={`${barClassName} h-3.5 w-3/4 max-w-56`} />
@@ -29,6 +29,10 @@ function PartCardSkeleton() {
       </div>
       <div className={cellClassName}>
         <div className={`${barClassName} h-2 w-2/3 max-w-28`} />
+      </div>
+      {/* Quantidade */}
+      <div className={cellClassName}>
+        <div className={`${barClassName} h-2 w-1/2 max-w-16`} />
       </div>
       {/* Preço */}
       <div className={`${cellClassName} h-6`}>

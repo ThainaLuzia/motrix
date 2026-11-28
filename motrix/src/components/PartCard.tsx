@@ -10,7 +10,7 @@ const dropdownItemClassName =
 
 
 export const partRowGridClassName =
-  'grid grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 md:grid-cols-[4rem_minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1.2fr)_minmax(0,1fr)_8rem] md:gap-x-4'
+  'grid grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 md:grid-cols-[4rem_minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1.2fr)_minmax(0,0.6fr)_minmax(0,1fr)_8rem] md:gap-x-4'
 const cellClassName = 'col-span-2 m-0 truncate text-sm text-body md:col-span-1'
 
 export function StatusBadge({ status }: { status: PartStatus }) {
@@ -167,7 +167,7 @@ export default function PartCard({ part, onOpen, onStatusChange }: PartCardProps
     <div
       className={`${partRowGridClassName} relative isolate w-full px-3 py-2 text-start bg-neutral-secondary-medium border border-default-strong rounded-base shadow-xs select-none transition duration-200 ease-out hover:bg-neutral-tertiary-medium hover:shadow-lg hover:-translate-y-0.5 has-[[aria-expanded=true]]:z-10 motion-reduce:transition-none`}
     >
-      <div className="row-span-5 size-16 self-start overflow-hidden rounded-base md:row-span-1 md:self-center">
+      <div className="row-span-6 size-16 self-start overflow-hidden rounded-base md:row-span-1 md:self-center">
         {cover ? (
           <img src={cover} alt={part.name} loading="lazy" className="h-full w-full object-cover" />
         ) : (
@@ -195,6 +195,10 @@ export default function PartCard({ part, onOpen, onStatusChange }: PartCardProps
       </p>
 
       <p className={`${cellClassName} ${position ? '' : 'hidden md:block'}`}>{position || '—'}</p>
+
+      <p className={`${cellClassName} tabular-nums`}>
+        {part.quantity} {part.quantity === 1 ? 'unidade' : 'unidades'}
+      </p>
 
       <p className="col-span-2 m-0 truncate text-base font-semibold text-heading tabular-nums md:col-span-1">
         {formatPrice(part.salePrice)}
