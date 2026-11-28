@@ -20,6 +20,7 @@ interface PartRow {
   color: string | null
   cost: number | string | null
   sale_price: number | string | null
+  quantity: number
   status: Part['status']
   tags: string[]
   created_at: string
@@ -46,7 +47,7 @@ export function isAllowedPhoto(file: File) {
 }
 
 const PART_COLUMNS =
-  'id, name, category_id, oem_number, brand, model, version, year_start, year_end, body_type, axle, side, condition, damage_description, color, cost, sale_price, status, tags, created_at, updated_at, categorias(name), peca_fotos(storage_path, position)'
+  'id, name, category_id, oem_number, brand, model, version, year_start, year_end, body_type, axle, side, condition, damage_description, color, cost, sale_price, quantity, status, tags, created_at, updated_at, categorias(name), peca_fotos(storage_path, position)'
 
 /** Validade das URLs assinadas das fotos (em segundos). */
 const PHOTO_URL_TTL_SECONDS = 60 * 60
@@ -111,6 +112,7 @@ function fromRow(row: PartRow): Part {
     color: row.color ?? undefined,
     cost: toNumber(row.cost),
     salePrice: toNumber(row.sale_price),
+    quantity: row.quantity,
     status: row.status,
     tags: row.tags,
     createdAt: row.created_at,
@@ -223,6 +225,7 @@ function toRowValues(part: Part) {
     color: part.color ?? null,
     cost: part.cost ?? null,
     sale_price: part.salePrice ?? null,
+    quantity: part.quantity,
     status: part.status,
     tags: part.tags,
   }

@@ -31,6 +31,7 @@ export interface FormState {
   color: string
   cost: string
   salePrice: string
+  quantity: string
   status: PartStatus
 }
 
@@ -51,6 +52,7 @@ export const INITIAL_FORM: FormState = {
   color: '',
   cost: '',
   salePrice: '',
+  quantity: '1',
   status: 'disponivel',
 }
 
@@ -138,6 +140,7 @@ export function formFromPart(part: Part): FormState {
     color: text(part.color),
     cost: formatMoney(part.cost),
     salePrice: formatMoney(part.salePrice),
+    quantity: String(part.quantity),
     status: part.status,
   }
 }
@@ -165,6 +168,10 @@ export function validatePartForm(form: FormState) {
   if (yearStart !== undefined && yearEnd !== undefined && yearEnd < yearStart) {
     return 'O ano final não pode ser menor que o ano inicial.'
   }
+  const quantity = toOptionalNumber(form.quantity)
+  if (quantity === undefined || !Number.isInteger(quantity) || quantity < 0) {
+    return 'Informe uma quantidade válida (número inteiro, 0 ou mais).'
+  }
   return null
 }
 
@@ -191,6 +198,7 @@ export function partFromForm(form: FormState, categoryName: string, manualTags: 
     color: toOptionalText(form.color),
     cost: toOptionalMoney(form.cost),
     salePrice: toOptionalMoney(form.salePrice),
+    quantity: Number(form.quantity),
     status: form.status,
     tags: [...new Set([...autoTags, ...manualTags])],
   }

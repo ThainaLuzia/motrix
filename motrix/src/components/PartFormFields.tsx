@@ -521,7 +521,7 @@ export default function PartFormFields({
 
       <fieldset>
         <legend className={legendClassName}>Valor</legend>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className={fieldsetClassName}>
           <div>
             <label htmlFor={id('cost')} className={labelClassName}>
               Valor (custo)
@@ -561,6 +561,23 @@ export default function PartFormFields({
                 placeholder="0,00"
               />
             </div>
+          </div>
+          <div>
+            <label htmlFor={id('quantity')} className={labelClassName}>
+              Quantidade
+            </label>
+            <input
+              id={id('quantity')}
+              type="number"
+              inputMode="numeric"
+              required
+              min={0}
+              step={1}
+              value={form.quantity}
+              onChange={(e) => update('quantity', e.target.value)}
+              className={inputClassName}
+              placeholder="1"
+            />
           </div>
           <div>
             <label htmlFor={id('status')} className={labelClassName}>

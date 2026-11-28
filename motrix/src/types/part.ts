@@ -39,6 +39,8 @@ export interface Part {
   cost?: number
   /** Valor pelo qual se quer vender. */
   salePrice?: number
+  /** Quantas unidades da peça há em estoque (inteiro >= 0). */
+  quantity: number
   status: PartStatus
   /** Tags no formato tipo:valor (ex.: categoria:lataria, posicao:lado-esquerdo). */
   tags: string[]
