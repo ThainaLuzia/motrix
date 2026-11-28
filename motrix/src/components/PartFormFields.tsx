@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type Ref } from 'react'
 import type { Axle, BodyType, Category, Side } from '../types/part.ts'
-import { buildAutoTags, CONDITIONS, slugify, STATUSES, type FormState } from '../lib/partForm.ts'
+import {
+  buildAutoTags,
+  CONDITIONS,
+  maskMoneyInput,
+  slugify,
+  STATUSES,
+  type FormState,
+} from '../lib/partForm.ts'
 
 const NEW_CATEGORY_VALUE = '__nova__'
 const MIN_YEAR = 1950
@@ -525,12 +532,11 @@ export default function PartFormFields({
               </span>
               <input
                 id={id('cost')}
-                type="number"
-                inputMode="decimal"
-                min="0"
-                step="0.01"
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
                 value={form.cost}
-                onChange={(e) => update('cost', e.target.value)}
+                onChange={(e) => update('cost', maskMoneyInput(e.target.value))}
                 className={`${inputClassName} ps-10`}
                 placeholder="0,00"
               />
@@ -546,12 +552,11 @@ export default function PartFormFields({
               </span>
               <input
                 id={id('sale-price')}
-                type="number"
-                inputMode="decimal"
-                min="0"
-                step="0.01"
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
                 value={form.salePrice}
-                onChange={(e) => update('salePrice', e.target.value)}
+                onChange={(e) => update('salePrice', maskMoneyInput(e.target.value))}
                 className={`${inputClassName} ps-10`}
                 placeholder="0,00"
               />

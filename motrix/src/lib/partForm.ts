@@ -69,6 +69,31 @@ function toOptionalNumber(value: string) {
   return value.trim() === '' ? undefined : Number(value)
 }
 
+const moneyFormatter = new Intl.NumberFormat('pt-BR', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
+
+/** Valor numérico -> texto do campo de dinheiro: 1234.5 -> "1.234,50" */
+export function formatMoney(value?: number) {
+  return value === undefined ? '' : moneyFormatter.format(value)
+}
+
+/**
+ * Máscara do campo de dinheiro: usa só os dígitos digitados, como centavos.
+ * "1" -> "0,01", "123" -> "1,23", "123456" -> "1.234,56". Sem dígitos -> "".
+ */
+export function maskMoneyInput(value: string) {
+  const digits = value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 13)
+  return digits === '' ? '' : formatMoney(Number(digits) / 100)
+}
+
+/** Texto do campo de dinheiro -> número: "1.234,56" -> 1234.56; vazio -> undefined. */
+function toOptionalMoney(value: string) {
+  const digits = value.replace(/\D/g, '')
+  return digits === '' ? undefined : Number(digits) / 100
+}
+
 function toOptionalText(value: string) {
   const trimmed = value.trim()
   return trimmed === '' ? undefined : trimmed
@@ -111,8 +136,8 @@ export function formFromPart(part: Part): FormState {
     condition: part.condition,
     damageDescription: text(part.damageDescription),
     color: text(part.color),
-    cost: text(part.cost),
-    salePrice: text(part.salePrice),
+    cost: formatMoney(part.cost),
+    salePrice: formatMoney(part.salePrice),
     status: part.status,
   }
 }
@@ -150,11 +175,11 @@ export function partFromForm(form: FormState, categoryName: string, manualTags: 
     name: form.name.trim(),
     categoryId: form.categoryId,
     category: categoryName,
-    oemNumber: toOptionalText(form.oemNumber),
+    oemNumber: toOptionalText(form.oemNumber)?.toUpperCase(),
     compatibility: {
       brand: form.brand.trim(),
       model: form.model.trim(),
-      version: toOptionalText(form.version),
+      version: toOptionalText(form.version)?.toUpperCase(),
       yearStart: toOptionalNumber(form.yearStart),
       yearEnd: toOptionalNumber(form.yearEnd),
       bodyType: form.bodyType || undefined,
@@ -164,8 +189,8 @@ export function partFromForm(form: FormState, categoryName: string, manualTags: 
     condition: form.condition,
     damageDescription: toOptionalText(form.damageDescription),
     color: toOptionalText(form.color),
-    cost: toOptionalNumber(form.cost),
-    salePrice: toOptionalNumber(form.salePrice),
+    cost: toOptionalMoney(form.cost),
+    salePrice: toOptionalMoney(form.salePrice),
     status: form.status,
     tags: [...new Set([...autoTags, ...manualTags])],
   }
