@@ -1,5 +1,6 @@
 import {
   useEffect,
+  type ChangeEvent,
   useRef,
   useState,
   type KeyboardEvent,
@@ -33,12 +34,18 @@ function newId() {
   return crypto.randomUUID()
 }
 
+const ACCEPTED_PHOTO_TYPES = ['image/png', 'image/jpeg', 'image/webp']
+const MAX_PHOTO_SIZE = 5 * 1024 * 1024
+
 export default function ChatDrawer({ open, onClose }: ChatDrawerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const listEndRef = useRef<HTMLDivElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const objectUrlsRef = useRef<string[]>([])
   const [messages, setMessages] = useState<ChatMessage[]>([GREETING])
   const [draft, setDraft] = useState('')
+  const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null)
   const [isSending, setIsSending] = useState(false)
   const [error, setError] = useState('')
 
@@ -67,24 +74,50 @@ export default function ChatDrawer({ open, onClose }: ChatDrawerProps) {
     }
   }, [open])
 
+  // Libera as URLs das fotos ao desmontar.
+  useEffect(() => {
+    const urls = objectUrlsRef.current
+    return () => urls.forEach((url) => URL.revokeObjectURL(url))
+  }, [])
+
   // Mantém a última mensagem visível.
   useEffect(() => {
     listEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [messages, isSending])
 
+  function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    if (!ACCEPTED_PHOTO_TYPES.includes(file.type) || file.size > MAX_PHOTO_SIZE) {
+      setError('A foto precisa ser PNG, JPG ou WEBP de até 5 MB.')
+      return
+    }
+    const url = URL.createObjectURL(file)
+    objectUrlsRef.current.push(url)
+    setPhoto({ file, url })
+    setError('')
+    inputRef.current?.focus()
+  }
+
+  function removePhoto() {
+    setPhoto(null)
+    inputRef.current?.focus()
+  }
+
   async function send() {
     const content = draft.trim()
-    if (!content || isSending) return
+    if ((!content && !photo) || isSending) return
 
-    const userMessage: ChatMessage = { id: newId(), role: 'user', content }
-    // A saudação é só da interface; não vai para o agente.
-    const history = [...messages.filter((m) => m.id !== GREETING.id), userMessage]
+    const userMessage: ChatMessage = { id: newId(), role: 'user', content, imageUrl: photo?.url }
+    const file = photo?.file
     setMessages((current) => [...current, userMessage])
     setDraft('')
+    setPhoto(null)
     setError('')
     setIsSending(true)
     try {
-      const reply = await sendAgentMessage(history)
+      const reply = await sendAgentMessage(content, file)
       setMessages((current) => [...current, { id: newId(), role: 'assistant', content: reply }])
     } catch (err) {
       setError(`Não foi possível falar com o agente: ${(err as Error).message}`)
@@ -177,30 +210,29 @@ export default function ChatDrawer({ open, onClose }: ChatDrawerProps) {
               key={message.id}
               className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'} ${messageAnimationClassName}`}
             >
-              <p
-                className={`m-0 max-w-[85%] whitespace-pre-wrap break-words rounded-base px-3 py-2 text-sm ${
+              <div
+                className={`m-0 flex max-w-[85%] flex-col gap-2 whitespace-pre-wrap break-words rounded-base px-3 py-2 text-sm ${
                   message.role === 'user'
                     ? 'rounded-ee-none bg-[#bed084] text-[#16171d]'
                     : 'rounded-es-none bg-neutral-secondary-medium text-heading'
                 }`}
               >
                 <span className="sr-only">{message.role === 'user' ? 'Você: ' : 'Assistente: '}</span>
-                {message.content}
-              </p>
+                {message.imageUrl && (
+                  <img
+                    src={message.imageUrl}
+                    alt="Foto enviada"
+                    className="max-h-60 w-full rounded-base object-cover"
+                  />
+                )}
+                {message.content && <span>{message.content}</span>}
+              </div>
             </li>
           ))}
           {isSending && (
             <li className={`flex justify-start ${messageAnimationClassName}`}>
-              <span className="inline-flex gap-1 rounded-base rounded-es-none bg-neutral-secondary-medium px-3 py-3">
-                <span className="sr-only">O assistente está digitando…</span>
-                {[0, 150, 300].map((delay) => (
-                  <span
-                    key={delay}
-                    aria-hidden="true"
-                    style={{ animationDelay: `${delay}ms` }}
-                    className="h-1.5 w-1.5 rounded-full bg-body animate-bounce motion-reduce:animate-none"
-                  />
-                ))}
+              <span className="rounded-base rounded-es-none bg-neutral-secondary-medium px-3 py-2 text-sm italic text-body animate-pulse motion-reduce:animate-none">
+                Digitando...
               </span>
             </li>
           )}
@@ -214,7 +246,47 @@ export default function ChatDrawer({ open, onClose }: ChatDrawerProps) {
             {error}
           </p>
         )}
+        {photo && (
+          <div className="relative mb-2 inline-block">
+            <img src={photo.url} alt="Foto anexada" className="h-20 w-20 rounded-base object-cover" />
+            <button
+              type="button"
+              onClick={removePhoto}
+              className="absolute -top-2 -end-2 flex h-6 w-6 items-center justify-center rounded-full bg-neutral-tertiary text-heading shadow cursor-pointer"
+            >
+              <svg className="h-3.5 w-3.5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18 17.94 6M18 18 6.06 6" />
+              </svg>
+              <span className="sr-only">Remover foto</span>
+            </button>
+          </div>
+        )}
         <div className="flex items-end gap-2">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept={ACCEPTED_PHOTO_TYPES.join(',')}
+            className="hidden"
+            onChange={handlePhotoChange}
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isSending}
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-base border border-default-strong bg-neutral-secondary-medium text-body hover:text-heading cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <svg className="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <path
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+                d="M4 18V8a1 1 0 0 1 1-1h1.5l1.707-1.707A1 1 0 0 1 8.914 5h6.172a1 1 0 0 1 .707.293L17.5 7H19a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Z"
+              />
+              <path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+            </svg>
+            <span className="sr-only">Anexar foto</span>
+          </button>
           <label htmlFor="chat-input" className="sr-only">
             Mensagem para o assistente
           </label>
@@ -230,7 +302,7 @@ export default function ChatDrawer({ open, onClose }: ChatDrawerProps) {
           />
           <button
             type="submit"
-            disabled={!draft.trim() || isSending}
+            disabled={(!draft.trim() && !photo) || isSending}
             className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-base bg-[#bed084] text-[#16171d] hover:bg-[#a9bd6c] focus:outline-none focus:ring-4 focus:ring-brand-medium cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
           >
             <svg
