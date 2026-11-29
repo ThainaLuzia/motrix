@@ -9,6 +9,7 @@ import {
   type SyntheticEvent,
 } from 'react'
 import { sendAgentMessage, type ChatMessage } from '../services/agent.ts'
+import MarkdownMessage from './MarkdownMessage.tsx'
 
 type ChatDrawerProps = {
   open: boolean
@@ -292,7 +293,12 @@ export default function ChatDrawer({ open, onClose }: ChatDrawerProps) {
                     <span className="sr-only">Ampliar foto</span>
                   </button>
                 )}
-                {message.content && <span>{message.content}</span>}
+                {message.content &&
+                  (message.role === 'assistant' ? (
+                    <MarkdownMessage content={message.content} />
+                  ) : (
+                    <span>{message.content}</span>
+                  ))}
               </div>
             </li>
           ))}
