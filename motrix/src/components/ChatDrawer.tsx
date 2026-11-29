@@ -48,6 +48,16 @@ export default function ChatDrawer({ open, onClose }: ChatDrawerProps) {
   const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null)
   const [isSending, setIsSending] = useState(false)
   const [error, setError] = useState('')
+  const previewRef = useRef<HTMLDialogElement>(null)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+
+  // Abre/fecha o preview da foto em tela cheia.
+  useEffect(() => {
+    const preview = previewRef.current
+    if (!preview) return
+    if (previewUrl && !preview.open) preview.showModal()
+    else if (!previewUrl && preview.open) preview.close()
+  }, [previewUrl])
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -219,11 +229,18 @@ export default function ChatDrawer({ open, onClose }: ChatDrawerProps) {
               >
                 <span className="sr-only">{message.role === 'user' ? 'Você: ' : 'Assistente: '}</span>
                 {message.imageUrl && (
-                  <img
-                    src={message.imageUrl}
-                    alt="Foto enviada"
-                    className="max-h-60 w-full rounded-base object-cover"
-                  />
+                  <button
+                    type="button"
+                    onClick={() => setPreviewUrl(message.imageUrl ?? null)}
+                    className="block cursor-zoom-in rounded-base p-0 focus:outline-none focus:ring-2 focus:ring-brand"
+                  >
+                    <img
+                      src={message.imageUrl}
+                      alt="Foto enviada"
+                      className="max-h-60 w-full rounded-base object-cover"
+                    />
+                    <span className="sr-only">Ampliar foto</span>
+                  </button>
                 )}
                 {message.content && <span>{message.content}</span>}
               </div>
@@ -248,7 +265,14 @@ export default function ChatDrawer({ open, onClose }: ChatDrawerProps) {
         )}
         {photo && (
           <div className="relative mb-2 inline-block">
-            <img src={photo.url} alt="Foto anexada" className="h-20 w-20 rounded-base object-cover" />
+            <button
+              type="button"
+              onClick={() => setPreviewUrl(photo.url)}
+              className="block cursor-zoom-in rounded-base p-0 focus:outline-none focus:ring-2 focus:ring-brand"
+            >
+              <img src={photo.url} alt="Foto anexada" className="h-20 w-20 rounded-base object-cover" />
+              <span className="sr-only">Ampliar foto</span>
+            </button>
             <button
               type="button"
               onClick={removePhoto}
@@ -326,6 +350,40 @@ export default function ChatDrawer({ open, onClose }: ChatDrawerProps) {
           </button>
         </div>
       </form>
+
+      {/* Preview da foto: clique fora, no X ou Esc fecha. */}
+      <dialog
+        ref={previewRef}
+        aria-label="Preview da foto"
+        onClose={(event) => {
+          if (event.target === event.currentTarget) setPreviewUrl(null)
+        }}
+        onClick={(event) => {
+          event.stopPropagation()
+          if (event.target === event.currentTarget) setPreviewUrl(null)
+        }}
+        className="m-auto max-h-[90dvh] max-w-[90vw] overflow-visible bg-transparent p-0 backdrop:bg-black/80 backdrop:backdrop-blur-sm"
+      >
+        {previewUrl && (
+          <div className="relative">
+            <img
+              src={previewUrl}
+              alt="Foto ampliada"
+              className="block max-h-[90dvh] max-w-[90vw] rounded-base object-contain"
+            />
+            <button
+              type="button"
+              onClick={() => setPreviewUrl(null)}
+              className="absolute top-2 end-2 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80 cursor-pointer"
+            >
+              <svg className="h-5 w-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18 17.94 6M18 18 6.06 6" />
+              </svg>
+              <span className="sr-only">Fechar preview</span>
+            </button>
+          </div>
+        )}
+      </dialog>
     </dialog>
   )
 }
