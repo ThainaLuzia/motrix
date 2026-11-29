@@ -24,11 +24,14 @@ const drawerAnimationClassName =
 const messageAnimationClassName =
   'transition duration-300 ease-out starting:translate-y-2 starting:opacity-0 motion-reduce:transition-none'
 
-const GREETING: ChatMessage = {
-  id: 'greeting',
-  role: 'assistant',
-  content: 'Olá! Sou o assistente do Motrix. Como posso ajudar hoje?',
-}
+// Sugestões da tela inicial. `needsPhoto` abre o seletor de foto junto.
+const SUGGESTIONS = [
+  { text: 'Qual é essa peça?', needsPhoto: true },
+  { text: 'Em quais carros ela é compatível?', needsPhoto: false },
+]
+
+const suggestionCardClassName =
+  'flex w-full items-center gap-3 rounded-base border border-default-strong bg-neutral-secondary-medium px-4 py-3 text-start text-sm font-medium text-heading shadow-xs transition duration-200 ease-out hover:-translate-y-0.5 hover:bg-neutral-tertiary-medium hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-brand-medium cursor-pointer motion-reduce:transition-none'
 
 function newId() {
   return crypto.randomUUID()
@@ -43,7 +46,7 @@ export default function ChatDrawer({ open, onClose }: ChatDrawerProps) {
   const listEndRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const objectUrlsRef = useRef<string[]>([])
-  const [messages, setMessages] = useState<ChatMessage[]>([GREETING])
+  const [messages, setMessages] = useState<ChatMessage[]>([])
   const [draft, setDraft] = useState('')
   const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null)
   const [isSending, setIsSending] = useState(false)
@@ -137,6 +140,12 @@ export default function ChatDrawer({ open, onClose }: ChatDrawerProps) {
     }
   }
 
+  function handleSuggestion(suggestion: (typeof SUGGESTIONS)[number]) {
+    setDraft(suggestion.text)
+    if (suggestion.needsPhoto && !photo) fileInputRef.current?.click()
+    else inputRef.current?.focus()
+  }
+
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     void send()
@@ -164,10 +173,10 @@ export default function ChatDrawer({ open, onClose }: ChatDrawerProps) {
       aria-labelledby="chat-drawer-title"
       onClose={handleClose}
       onClick={handleBackdropClick}
-      className={`fixed inset-y-0 start-auto end-0 m-0 h-dvh max-h-none w-full max-w-96 p-0 text-start bg-neutral-primary-soft border-s border-default shadow-lg open:flex open:flex-col backdrop:bg-black/60 backdrop:backdrop-blur-sm ${drawerAnimationClassName}`}
+      className={`fixed inset-y-0 start-auto end-0 m-0 h-dvh max-h-none w-full max-w-full sm:max-w-md lg:max-w-lg p-0 text-start bg-neutral-primary-soft border-s border-default shadow-lg open:flex open:flex-col backdrop:bg-black/60 backdrop:backdrop-blur-sm ${drawerAnimationClassName}`}
     >
       <div className="relative flex items-center border-b border-default p-4">
-        <h5 id="chat-drawer-title" className="m-0 inline-flex items-center text-lg font-medium text-body">
+        <h5 id="chat-drawer-title" className="m-0 inline-flex items-center text-lg font-medium text-heading">
           <svg
             className="w-5 h-5 me-1.5"
             aria-hidden="true"
@@ -213,7 +222,48 @@ export default function ChatDrawer({ open, onClose }: ChatDrawerProps) {
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4" aria-live="polite">
+      <div className="flex flex-1 flex-col overflow-y-auto p-4" aria-live="polite">
+        {messages.length === 0 && !isSending ? (
+          <div className="my-auto flex flex-col items-center gap-6 px-2 py-8 text-center">
+            <div className="flex flex-col items-center gap-2">
+              <h2 className="m-0 text-2xl font-bold text-heading sm:text-3xl">Assistente Motrix</h2>
+              <p className="m-0 text-base text-body">Como posso ajudar hoje?</p>
+            </div>
+            <ul className="m-0 flex w-full list-none flex-col gap-3 p-0">
+              {SUGGESTIONS.map((suggestion) => (
+                <li key={suggestion.text}>
+                  <button type="button" onClick={() => handleSuggestion(suggestion)} className={suggestionCardClassName}>
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-base bg-[#bed084] text-[#16171d]">
+                      <svg className="h-5 w-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        {suggestion.needsPhoto ? (
+                          <>
+                            <path
+                              stroke="currentColor"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth="2"
+                              d="M4 18V8a1 1 0 0 1 1-1h1.5l1.707-1.707A1 1 0 0 1 8.914 5h6.172a1 1 0 0 1 .707.293L17.5 7H19a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Z"
+                            />
+                            <path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                          </>
+                        ) : (
+                          <path
+                            stroke="currentColor"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth="2"
+                            d="M9.529 9.988a2.502 2.502 0 1 1 5 .191A2.441 2.441 0 0 1 12 12.582V14m-.01 3.008H12M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+                          />
+                        )}
+                      </svg>
+                    </span>
+                    <span className="min-w-0 break-words">{suggestion.text}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
         <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {messages.map((message) => (
             <li
@@ -221,7 +271,7 @@ export default function ChatDrawer({ open, onClose }: ChatDrawerProps) {
               className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'} ${messageAnimationClassName}`}
             >
               <div
-                className={`m-0 flex max-w-[85%] flex-col gap-2 whitespace-pre-wrap break-words rounded-base px-3 py-2 text-sm ${
+                className={`m-0 flex max-w-[85%] flex-col gap-2 whitespace-pre-wrap [overflow-wrap:anywhere] rounded-base px-3 py-2 text-sm leading-relaxed ${
                   message.role === 'user'
                     ? 'rounded-ee-none bg-[#bed084] text-[#16171d]'
                     : 'rounded-es-none bg-neutral-secondary-medium text-heading'
@@ -254,6 +304,7 @@ export default function ChatDrawer({ open, onClose }: ChatDrawerProps) {
             </li>
           )}
         </ul>
+        )}
         <div ref={listEndRef} />
       </div>
 
