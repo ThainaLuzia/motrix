@@ -182,7 +182,7 @@ export default function Dashboard() {
           onCreate={handleCreate}
         />
 
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1">
           {/* Cabeçalho: título à esquerda e ações à direita; em telas pequenas as ações quebram para a linha de baixo. */}
           <div className="flex flex-wrap items-center justify-between gap-4 px-2">
             <h2 className="m-0 text-3xl font-bold text-heading">Produtos</h2>
