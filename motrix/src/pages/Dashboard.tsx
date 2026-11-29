@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
+import ChatDrawer from '../components/ChatDrawer.tsx'
 import CreatePartModal from '../components/CreatePartModal.tsx'
 import Navbar, { type NavbarUser } from '../components/Navbar.tsx'
 import PartCard, { partListClassName, partListItemClassName } from '../components/PartCard.tsx'
@@ -40,6 +41,7 @@ export default function Dashboard() {
   const [openPart, setOpenPart] = useState<Part | null>(null)
   const [page, setPage] = useState(1)
   const [user, setUser] = useState<NavbarUser | null>(null)
+  const [isChatOpen, setIsChatOpen] = useState(false)
 
   // Sem sessão o RLS bloqueia tudo (e pecas.user_id = auth.uid()), então volta para o login.
   useEffect(() => {
@@ -163,7 +165,10 @@ export default function Dashboard() {
         onCategoryChange={handleCategoryChange}
         user={user}
         onSignOut={handleSignOut}
+        onChatClick={() => setIsChatOpen(true)}
       />
+
+      <ChatDrawer open={isChatOpen} onClose={() => setIsChatOpen(false)} />
 
       <section
         id="dashboard"

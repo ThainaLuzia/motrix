@@ -29,6 +29,8 @@ type NavbarProps = {
   onCategoryChange: (category: string) => void
   user: NavbarUser | null
   onSignOut: () => Promise<void>
+  /** Chamado ao clicar no ícone de chat. */
+  onChatClick?: () => void
 }
 
 const dropdownItemClassName =
@@ -69,6 +71,7 @@ export default function Navbar({
   onCategoryChange,
   user,
   onSignOut,
+  onChatClick,
 }: NavbarProps) {
   const [isCategoryOpen, setIsCategoryOpen] = useState(false)
   const [isUserOpen, setIsUserOpen] = useState(false)
@@ -237,85 +240,113 @@ export default function Navbar({
           </form>
         </div>
 
-        <div ref={userRef} className="relative col-start-2 row-start-1 justify-self-end md:col-start-3">
+        <div className="col-start-2 row-start-1 flex items-center gap-3 justify-self-end md:col-start-3">
           {user && (
-            <>
-              <button
-                type="button"
-                id="user-menu-button"
-                onClick={() => setIsUserOpen((v) => !v)}
-                aria-haspopup="menu"
-                aria-expanded={isUserOpen}
-                aria-controls="user-dropdown"
-                className="flex items-center gap-2 text-sm rounded-full focus:outline-none focus:ring-4 focus:ring-neutral-tertiary cursor-pointer"
+            <button
+              type="button"
+              onClick={onChatClick}
+              className="flex w-8 h-8 items-center justify-center rounded-full text-body hover:bg-neutral-tertiary-medium hover:text-heading focus:outline-none focus:ring-4 focus:ring-neutral-tertiary cursor-pointer"
+            >
+              <span className="sr-only">Abrir chat</span>
+              <svg
+                className="w-6 h-6"
+                aria-hidden="true"
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                fill="none"
+                viewBox="0 0 24 24"
               >
-                <span className="sr-only">Abrir menu do usuário</span>
-                {user.avatarUrl ? (
-                  <img className="w-8 h-8 rounded-full object-cover" src={user.avatarUrl} alt="" />
-                ) : (
-                  <span
-                    aria-hidden="true"
-                    className="flex w-8 h-8 items-center justify-center rounded-full bg-[#bed084] text-xs font-semibold text-[#16171d]"
-                  >
-                    {initials(user.name)}
-                  </span>
-                )}
-              </button>
-              {isUserOpen && (
-                <div
-                  id="user-dropdown"
-                  className="absolute end-0 top-full mt-2 z-50 bg-neutral-primary-medium border border-default-medium rounded-base shadow-lg w-56 text-start"
-                >
-                  <div className="flex items-center gap-3 px-4 py-3 text-sm border-b border-default">
-                    {user.avatarUrl ? (
-                      <img className="w-9 h-9 shrink-0 rounded-full object-cover" src={user.avatarUrl} alt="" />
-                    ) : (
-                      <span
-                        aria-hidden="true"
-                        className="flex w-9 h-9 shrink-0 items-center justify-center rounded-full bg-[#bed084] text-xs font-semibold text-[#16171d]"
-                      >
-                        {initials(user.name)}
-                      </span>
-                    )}
-                    <div className="min-w-0">
-                      <span className="block text-heading font-medium truncate">{user.name}</span>
-                      <span className="block text-body truncate">{user.email}</span>
-                    </div>
-                  </div>
-                  <ul role="menu" aria-labelledby="user-menu-button" className="p-2 text-sm text-body font-medium">
-                    <li role="none">
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={openSignOutConfirm}
-                        aria-haspopup="dialog"
-                        className={`${dropdownItemClassName} inline-flex items-center gap-2`}
-                      >
-                        <svg
-                          className="w-4 h-4"
-                          aria-hidden="true"
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="24"
-                          height="24"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            stroke="currentColor"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth="2"
-                            d="M20 12H8m12 0-4 4m4-4-4-4M9 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h2"
-                          />
-                        </svg>
-                        Sair
-                      </button>
-                    </li>
-                  </ul>
-                </div>
-              )}
-            </>
+                <path
+                  stroke="currentColor"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M16 10.5h.01m-4.01 0h.01M8 10.5h.01M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-6.6a1 1 0 0 0-.69.275l-2.866 2.723A.5.5 0 0 1 8 18.635V17a1 1 0 0 0-1-1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"
+                />
+              </svg>
+            </button>
           )}
+          <div ref={userRef} className="relative">
+            {user && (
+              <>
+                <button
+                  type="button"
+                  id="user-menu-button"
+                  onClick={() => setIsUserOpen((v) => !v)}
+                  aria-haspopup="menu"
+                  aria-expanded={isUserOpen}
+                  aria-controls="user-dropdown"
+                  className="flex items-center gap-2 text-sm rounded-full focus:outline-none focus:ring-4 focus:ring-neutral-tertiary cursor-pointer"
+                >
+                  <span className="sr-only">Abrir menu do usuário</span>
+                  {user.avatarUrl ? (
+                    <img className="w-8 h-8 rounded-full object-cover" src={user.avatarUrl} alt="" />
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className="flex w-8 h-8 items-center justify-center rounded-full bg-[#bed084] text-xs font-semibold text-[#16171d]"
+                    >
+                      {initials(user.name)}
+                    </span>
+                  )}
+                </button>
+                {isUserOpen && (
+                  <div
+                    id="user-dropdown"
+                    className="absolute end-0 top-full mt-2 z-50 bg-neutral-primary-medium border border-default-medium rounded-base shadow-lg w-56 text-start"
+                  >
+                    <div className="flex items-center gap-3 px-4 py-3 text-sm border-b border-default">
+                      {user.avatarUrl ? (
+                        <img className="w-9 h-9 shrink-0 rounded-full object-cover" src={user.avatarUrl} alt="" />
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          className="flex w-9 h-9 shrink-0 items-center justify-center rounded-full bg-[#bed084] text-xs font-semibold text-[#16171d]"
+                        >
+                          {initials(user.name)}
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        <span className="block text-heading font-medium truncate">{user.name}</span>
+                        <span className="block text-body truncate">{user.email}</span>
+                      </div>
+                    </div>
+                    <ul role="menu" aria-labelledby="user-menu-button" className="p-2 text-sm text-body font-medium">
+                      <li role="none">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={openSignOutConfirm}
+                          aria-haspopup="dialog"
+                          className={`${dropdownItemClassName} inline-flex items-center gap-2`}
+                        >
+                          <svg
+                            className="w-4 h-4"
+                            aria-hidden="true"
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="24"
+                            height="24"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              stroke="currentColor"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth="2"
+                              d="M20 12H8m12 0-4 4m4-4-4-4M9 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h2"
+                            />
+                          </svg>
+                          Sair
+                        </button>
+                      </li>
+                    </ul>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
         </div>
       </div>
 
