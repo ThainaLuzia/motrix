@@ -207,6 +207,7 @@ export default function Dashboard() {
           onAddCategory={handleAddCategory}
           onClose={() => setIsCreateOpen(false)}
           onCreate={handleCreate}
+          onChatClick={() => setIsChatOpen(true)}
         />
 
         <div className="flex-1">
