@@ -12,8 +12,64 @@ const PAUSE_AFTER_DELETE_MS = 500
 /** Ordem do item na cascata da transição de tela (ver RevealTransition). */
 const rtOrder = (i: number) => ({ '--rt-i': i }) as CSSProperties
 
-const inputClassName =
-  'block w-full ps-9 py-2.5 bg-neutral-secondary-medium border border-default-strong text-heading text-sm rounded-base focus:ring-brand focus:border-brand shadow-xs placeholder:text-body'
+const EMAIL_PATTERN = /^[^s@]+@[^s@]+.[^s@]+$/
+
+type FieldName = 'email' | 'password'
+type FieldStatus = { state: 'idle' } | { state: 'success' } | { state: 'error'; message: string }
+
+const SUCCESS_MESSAGES: Record<FieldName, string> = {
+  email: 'Email preenchido corretamente.',
+  password: 'Senha preenchida.',
+}
+
+function validateField(name: FieldName, value: string): FieldStatus {
+  if (name === 'email') {
+    if (!value.trim()) return { state: 'error', message: 'Informe seu email.' }
+    if (!EMAIL_PATTERN.test(value.trim())) return { state: 'error', message: 'Digite um email válido.' }
+    return { state: 'success' }
+  }
+  if (!value) return { state: 'error', message: 'Informe sua senha.' }
+  return { state: 'success' }
+}
+
+const inputBaseClassName = 'block w-full ps-9 py-2.5 border text-sm rounded-base shadow-xs'
+
+const fieldStyles = {
+  idle: {
+    label: 'text-heading',
+    icon: 'text-body',
+    input:
+      'bg-neutral-secondary-medium border-default-strong text-heading focus:ring-brand focus:border-brand placeholder:text-body',
+  },
+  success: {
+    label: 'text-fg-success-strong',
+    icon: 'text-fg-success-strong',
+    input:
+      'bg-success-soft border-success-subtle text-fg-success-strong focus:ring-success focus:border-success placeholder:text-fg-success-strong',
+  },
+  error: {
+    label: 'text-fg-danger-strong',
+    icon: 'text-fg-danger-strong',
+    input:
+      'bg-danger-soft border-danger-subtle text-fg-danger-strong focus:ring-danger focus:border-danger placeholder:text-fg-danger-strong',
+  },
+} as const
+
+function FieldMessage({ name, status }: { name: FieldName; status: FieldStatus }) {
+  if (status.state === 'idle') return null
+  if (status.state === 'success') {
+    return (
+      <p id={`${name}-message`} className="mt-2.5 text-sm text-fg-success-strong">
+        <span className="font-medium">Muito bem!</span> {SUCCESS_MESSAGES[name]}
+      </p>
+    )
+  }
+  return (
+    <p id={`${name}-message`} role="alert" className="mt-2.5 text-sm text-fg-danger-strong">
+      <span className="font-medium">Ops!</span> {status.message}
+    </p>
+  )
+}
 
 export default function Login() {
   const navigate = useNavigate()
@@ -28,6 +84,34 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
+  const [fields, setFields] = useState<Record<FieldName, FieldStatus>>({
+    email: { state: 'idle' },
+    password: { state: 'idle' },
+  })
+
+  function updateField(name: FieldName, status: FieldStatus) {
+    setFields((current) => ({ ...current, [name]: status }))
+  }
+
+  // Valida ao sair do campo; enquanto digita, só reavalia se o campo já foi marcado.
+  function handleFieldBlur(name: FieldName, value: string) {
+    updateField(name, validateField(name, value))
+  }
+
+  function handleFieldChange(name: FieldName, value: string) {
+    setError('')
+    if (fields[name].state !== 'idle') updateField(name, validateField(name, value))
+  }
+
+  // Falha no login (credenciais inválidas) marca os dois campos como erro até o usuário editar.
+  function visualState(name: FieldName) {
+    return error ? 'error' : fields[name].state
+  }
+
+  function describedBy(name: FieldName) {
+    const ids = [!error && fields[name].state !== 'idle' && `${name}-message`, error && 'login-error']
+    return ids.filter(Boolean).join(' ') || undefined
+  }
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -36,6 +120,11 @@ export default function Login() {
     const formData = new FormData(event.currentTarget)
     const email = String(formData.get('email') ?? '').trim()
     const password = String(formData.get('password') ?? '')
+
+    const emailStatus = validateField('email', email)
+    const passwordStatus = validateField('password', password)
+    setFields({ email: emailStatus, password: passwordStatus })
+    if (emailStatus.state === 'error' || passwordStatus.state === 'error') return
 
     setError('')
     setIsLoading(true)
@@ -114,15 +203,15 @@ export default function Login() {
             className="inline-block w-0.5 h-[1em] ms-1 align-middle bg-current animate-pulse"
           />
         </h1>
-        <form className="space-y-5" onSubmit={handleSubmit}>
+        <form className="space-y-5" onSubmit={handleSubmit} noValidate>
           <div data-rt style={rtOrder(2)}>
-            <label htmlFor="email" className="block mb-2.5 text-sm font-medium text-heading">
+            <label htmlFor="email" className={`block mb-2.5 text-sm font-medium ${fieldStyles[visualState('email')].label}`}>
               Seu Email
             </label>
             <div className="relative">
               <div className="absolute inset-y-0 start-0 flex items-center ps-3 pointer-events-none">
                 <svg
-                  className="w-4 h-4 text-body"
+                  className={`w-4 h-4 ${fieldStyles[visualState('email')].icon}`}
                   aria-hidden="true"
                   xmlns="http://www.w3.org/2000/svg"
                   width="24"
@@ -144,23 +233,25 @@ export default function Login() {
                 name="email"
                 required
                 autoComplete="username"
-                aria-invalid={error ? true : undefined}
-                aria-describedby={error ? 'login-error' : undefined}
-                onChange={() => setError('')}
-                className={`${inputClassName} pe-3`}
+                aria-invalid={visualState('email') === 'error' ? true : undefined}
+                aria-describedby={describedBy('email')}
+                onBlur={(e) => handleFieldBlur('email', e.currentTarget.value)}
+                onChange={(e) => handleFieldChange('email', e.currentTarget.value)}
+                className={`${inputBaseClassName} ${fieldStyles[visualState('email')].input} pe-3`}
                 placeholder="Digite seu email aqui..."
               />
             </div>
+            {!error && <FieldMessage name="email" status={fields.email} />}
           </div>
 
           <div data-rt style={rtOrder(3)}>
-            <label htmlFor="password" className="block mb-2.5 text-sm font-medium text-heading">
+            <label htmlFor="password" className={`block mb-2.5 text-sm font-medium ${fieldStyles[visualState('password')].label}`}>
               Sua Senha
             </label>
             <div className="relative">
               <div className="absolute inset-y-0 start-0 flex items-center ps-3 pointer-events-none">
                 <svg
-                  className="w-4 h-4 text-body"
+                  className={`w-4 h-4 ${fieldStyles[visualState('password')].icon}`}
                   aria-hidden="true"
                   xmlns="http://www.w3.org/2000/svg"
                   width="24"
@@ -188,10 +279,11 @@ export default function Login() {
                 name="password"
                 required
                 autoComplete="current-password"
-                aria-invalid={error ? true : undefined}
-                aria-describedby={error ? 'login-error' : undefined}
-                onChange={() => setError('')}
-                className={`${inputClassName} pe-10`}
+                aria-invalid={visualState('password') === 'error' ? true : undefined}
+                aria-describedby={describedBy('password')}
+                onBlur={(e) => handleFieldBlur('password', e.currentTarget.value)}
+                onChange={(e) => handleFieldChange('password', e.currentTarget.value)}
+                className={`${inputBaseClassName} ${fieldStyles[visualState('password')].input} pe-10`}
                 placeholder="Digite sua senha aqui..."
               />
               <button
@@ -240,11 +332,12 @@ export default function Login() {
                 )}
               </button>
             </div>
+            {!error && <FieldMessage name="password" status={fields.password} />}
           </div>
 
           {error && (
-            <p id="login-error" role="alert" className="text-sm font-medium text-red-400">
-              {error}
+            <p id="login-error" role="alert" className="text-sm text-fg-danger-strong">
+              <span className="font-medium">Ops!</span> {error}
             </p>
           )}
 
