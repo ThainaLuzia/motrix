@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import ChatDrawer from '../components/ChatDrawer.tsx'
 import CreatePartModal from '../components/CreatePartModal.tsx'
+import PartAlert, { type PartAlertData } from '../components/PartAlert.tsx'
 import Navbar, { type NavbarUser } from '../components/Navbar.tsx'
 import PartCard, { partListClassName, partListItemClassName } from '../components/PartCard.tsx'
 import Pagination from '../components/Pagination.tsx'
@@ -42,6 +43,8 @@ export default function Dashboard() {
   const [page, setPage] = useState(1)
   const [user, setUser] = useState<NavbarUser | null>(null)
   const [isChatOpen, setIsChatOpen] = useState(false)
+  const [alert, setAlert] = useState<PartAlertData | null>(null)
+  const dismissAlert = useCallback(() => setAlert(null), [])
 
   // Sem sessão o RLS bloqueia tudo (e pecas.user_id = auth.uid()), então volta para o login.
   useEffect(() => {
@@ -126,15 +129,33 @@ export default function Dashboard() {
     navigate('/login', { replace: true })
   }
 
+  /** Mostra o alerta de erro e relança, para os modais manterem o erro inline e não fecharem. */
+  function alertError(action: string, err: unknown): never {
+    setAlert({ kind: 'error', message: `Não foi possível ${action}: ${(err as Error).message}` })
+    throw err
+  }
+
   async function handleCreate(part: Part) {
     // createPart também envia part.photos para o Storage e grava em peca_fotos.
-    const saved = await createPart(part)
+    let saved: Part
+    try {
+      saved = await createPart(part)
+    } catch (err) {
+      alertError('criar a peça', err)
+    }
     setParts((current) => [saved, ...current])
+    setAlert({ kind: 'created', partName: saved.name, part: saved })
   }
 
   async function handleSave(id: string, part: Part, photoChanges?: PhotoChanges) {
-    const saved = await updatePart(id, part, photoChanges)
+    let saved: Part
+    try {
+      saved = await updatePart(id, part, photoChanges)
+    } catch (err) {
+      alertError('atualizar a peça', err)
+    }
     setParts((current) => current.map((item) => (item.id === id ? saved : item)))
+    setAlert({ kind: 'updated', partName: saved.name, part: saved })
   }
 
   async function handleStatusChange(part: Part, status: PartStatus) {
@@ -143,8 +164,14 @@ export default function Dashboard() {
   }
 
   async function handleDelete(id: string) {
-    await deletePart(id)
+    const partName = parts.find((item) => item.id === id)?.name
+    try {
+      await deletePart(id)
+    } catch (err) {
+      alertError('excluir a peça', err)
+    }
     setParts((current) => current.filter((item) => item.id !== id))
+    setAlert({ kind: 'deleted', partName })
   }
 
   async function handleAddCategory(name: string) {
@@ -265,6 +292,8 @@ export default function Dashboard() {
           onDelete={handleDelete}
         />
       </section>
+
+      <PartAlert alert={alert} onOpen={setOpenPart} onDismiss={dismissAlert} />
     </>
   )
 }
