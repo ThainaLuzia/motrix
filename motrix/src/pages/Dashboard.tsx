@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
+import AgentChatButton from '../components/AgentChatButton.tsx'
 import ChatDrawer from '../components/ChatDrawer.tsx'
 import CreatePartModal from '../components/CreatePartModal.tsx'
 import PartAlert, { type PartAlertData } from '../components/PartAlert.tsx'
@@ -192,8 +193,9 @@ export default function Dashboard() {
         onCategoryChange={handleCategoryChange}
         user={user}
         onSignOut={handleSignOut}
-        onChatClick={() => setIsChatOpen(true)}
       />
+
+      {user && <AgentChatButton onClick={() => setIsChatOpen(true)} className="z-40 flex" />}
 
       <ChatDrawer open={isChatOpen} onClose={() => setIsChatOpen(false)} />
 
