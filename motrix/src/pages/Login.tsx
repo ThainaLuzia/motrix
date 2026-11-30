@@ -352,13 +352,13 @@ export default function Login() {
             </p>
           )}
 
+          {/* Wrapper com data-rt para não sobrescrever as transições próprias do botão (mesmo padrão do App.tsx) */}
+          <div data-rt style={rtOrder(4)}>
           <button
             type="submit"
-            data-rt
-            style={rtOrder(4)}
             disabled={isLoading}
             aria-busy={isLoading}
-            className="inline-flex w-full items-center justify-center text-[#16171d] bg-[#bed084] hover:bg-[#a9bd6c] focus:ring-4 focus:ring-brand-medium shadow-xs font-medium rounded-base text-sm px-4 py-2.5 focus:outline-none cursor-pointer disabled:cursor-wait disabled:opacity-80"
+            className="group inline-flex w-full items-center justify-center overflow-hidden text-[#16171d] bg-[#bed084] enabled:hover:bg-[#a9bd6c] enabled:hover:shadow-[var(--shadow)] motion-safe:enabled:hover:-translate-y-0.5 motion-safe:enabled:active:-translate-y-1 motion-safe:enabled:active:scale-x-90 motion-safe:enabled:active:scale-y-110 transition-[background-color,box-shadow,translate,scale] duration-300 ease-[cubic-bezier(0.175,0.885,0.32,1.275)] focus:ring-4 focus:ring-brand-medium shadow-xs font-medium rounded-base text-sm px-4 py-2.5 focus:outline-none cursor-pointer disabled:cursor-wait disabled:opacity-80"
           >
             {isLoading ? (
               <>
@@ -386,9 +386,30 @@ export default function Login() {
                 Carregando...
               </>
             ) : (
-              'Login'
+              <>
+                <span
+                  aria-hidden="true"
+                  className="mr-0 w-0 -translate-x-full opacity-0 transition-all duration-200 group-hover:mr-2 group-hover:w-[1.1em] group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:mr-2 group-focus-visible:w-[1.1em] group-focus-visible:translate-x-0 group-focus-visible:opacity-100 motion-reduce:transition-none"
+                >
+                  <svg
+                    viewBox="0 0 15 15"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="h-[1.1em] w-[1.1em]"
+                  >
+                    <path
+                      d="M8.14645 3.14645C8.34171 2.95118 8.65829 2.95118 8.85355 3.14645L12.8536 7.14645C13.0488 7.34171 13.0488 7.65829 12.8536 7.85355L8.85355 11.8536C8.65829 12.0488 8.34171 12.0488 8.14645 11.8536C7.95118 11.6583 7.95118 11.3417 8.14645 11.1464L11.2929 8H2.5C2.22386 8 2 7.77614 2 7.5C2 7.22386 2.22386 7 2.5 7H11.2929L8.14645 3.85355C7.95118 3.65829 7.95118 3.34171 8.14645 3.14645Z"
+                      fill="currentColor"
+                      fillRule="evenodd"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                </span>
+                <span>Login</span>
+              </>
             )}
           </button>
+          </div>
         </form>
       </div>
     </section>
