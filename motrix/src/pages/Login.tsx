@@ -15,7 +15,7 @@ const MIN_LOADER_MS = 1200
 /** Ordem do item na cascata da transição de tela (ver RevealTransition). */
 const rtOrder = (i: number) => ({ '--rt-i': i }) as CSSProperties
 
-const EMAIL_PATTERN = /^[^s@]+@[^s@]+.[^s@]+$/
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 type FieldName = 'email' | 'password'
 type FieldStatus = { state: 'idle' } | { state: 'success' } | { state: 'error'; message: string }

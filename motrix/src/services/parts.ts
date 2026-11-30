@@ -120,14 +120,18 @@ function fromRow(row: PartRow): Part {
   }
 }
 
-/** Traduz os erros mais comuns do Postgres/PostgREST para mensagens do formulário. */
+/**
+ * Traduz os erros mais comuns do Postgres/PostgREST para mensagens do formulário.
+ * A mensagem crua (com nomes de tabelas/constraints) só vai para o console, nunca para a tela.
+ */
 function toFriendlyError(error: { code?: string; message: string }) {
+  console.error('Erro do Supabase:', error.code, error.message)
   if (error.code === '23505') return new Error('Já existe um registro com esse nome.')
-  if (error.code === '23514') return new Error(`Dados inválidos: ${error.message}`)
+  if (error.code === '23514') return new Error('Dados inválidos. Revise os campos e tente novamente.')
   if (error.code === '42501') return new Error('Sem permissão. Faça login novamente.')
   // .single() sem linha: com RLS, update em linha de outro usuário (ou já apagada) não dá erro, só 0 linhas.
   if (error.code === 'PGRST116') return new Error('Peça não encontrada ou sem permissão para alterá-la.')
-  return new Error(error.message)
+  return new Error('Não foi possível concluir a operação. Tente novamente.')
 }
 
 export async function fetchCategories(): Promise<Category[]> {
@@ -183,7 +187,10 @@ async function uploadPartPhotos(partId: string, photos: File[], startPosition = 
       const { error: uploadError } = await supabase.storage
         .from(PHOTOS_BUCKET)
         .upload(storagePath, file, { contentType: file.type, upsert: false })
-      if (uploadError) throw new Error(`Falha ao enviar "${file.name}": ${uploadError.message}`)
+      if (uploadError) {
+        console.error('Falha no upload da foto:', uploadError.message)
+        throw new Error(`Falha ao enviar "${file.name}". Tente novamente.`)
+      }
       uploadedPaths.push(storagePath)
 
       rows.push({
