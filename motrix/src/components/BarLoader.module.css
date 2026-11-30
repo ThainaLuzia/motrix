@@ -1,0 +1,55 @@
+/* ===== Loader de barras: cada barra cresce e some em cascata (ida e volta) ===== */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  background-color: var(--bg);
+  animation: fadeIn 0.2s ease-out;
+}
+
+.bars {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.bar {
+  width: 0.5rem;
+  height: 3rem;
+  background: #bed084;
+  transform-origin: center;
+  /* "circIn" do framer-motion; alternate = repeatType "mirror" */
+  animation: bar 1s cubic-bezier(0.6, 0.04, 0.98, 0.335) infinite alternate both;
+  animation-delay: calc(var(--bar-i, 0) * 0.25s);
+}
+
+@keyframes bar {
+  from {
+    transform: scaleY(0.5);
+    opacity: 0;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay {
+    animation: none;
+  }
+  .bar {
+    animation-duration: 2s;
+    animation-timing-function: linear;
+  }
+}

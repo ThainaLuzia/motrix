@@ -2,12 +2,15 @@ import { useEffect, useState, type CSSProperties, type SubmitEvent } from 'react
 import { useLocation, useNavigate } from 'react-router'
 import type { LandingState } from './Landing.tsx'
 import { supabase } from '../lib/supabase.ts'
+import PageLoader from '../components/BarLoader.tsx'
 
 const TITLE = 'Faça seu Login'
 const TYPE_SPEED_MS = 80
 const DELETE_SPEED_MS = 40
 const PAUSE_AFTER_TYPE_MS = 2000
 const PAUSE_AFTER_DELETE_MS = 500
+/** Tempo mínimo do loader antes de abrir o Dashboard. */
+const MIN_LOADER_MS = 1200
 
 /** Ordem do item na cascata da transição de tela (ver RevealTransition). */
 const rtOrder = (i: number) => ({ '--rt-i': i }) as CSSProperties
@@ -83,6 +86,7 @@ export default function Login() {
   }
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
+  const [isEntering, setIsEntering] = useState(false)
   const [error, setError] = useState('')
   const [fields, setFields] = useState<Record<FieldName, FieldStatus>>({
     email: { state: 'idle' },
@@ -137,10 +141,16 @@ export default function Login() {
       return
     }
 
+    // Mostra o loader de tela cheia enquanto o Dashboard carrega (com tempo mínimo para não "piscar").
+    setIsEntering(true)
     try {
-      await import('./Dashboard.tsx')
+      await Promise.all([
+        import('./Dashboard.tsx'),
+        new Promise((resolve) => setTimeout(resolve, MIN_LOADER_MS)),
+      ])
       navigate('/dashboard')
     } catch {
+      setIsEntering(false)
       setIsLoading(false)
     }
   }
@@ -172,6 +182,7 @@ export default function Login() {
 
   return (
     <section className="flex flex-1 items-center justify-center px-4 py-8 sm:px-6">
+      {isEntering && <PageLoader label="Entrando..." />}
       <div className="w-full max-w-sm text-left">
         <button
           type="button"

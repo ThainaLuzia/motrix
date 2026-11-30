@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import Landing from '../pages/Landing.tsx'
+import PageLoader from '../components/BarLoader.tsx'
 
 const Dashboard = lazy(() => import('../pages/Dashboard.tsx'))
 
@@ -16,7 +17,7 @@ export default function AppRoutes() {
         <Route
           path="/dashboard"
           element={
-            <Suspense fallback={null}>
+            <Suspense fallback={<PageLoader />}>
               <Dashboard />
             </Suspense>
           }
