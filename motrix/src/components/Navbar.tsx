@@ -290,7 +290,7 @@ export default function Navbar({
                           role="menuitem"
                           onClick={openSignOutConfirm}
                           aria-haspopup="dialog"
-                          className={`${dropdownItemClassName} inline-flex items-center gap-2`}
+                          className="inline-flex w-full items-center gap-2 p-2 text-start rounded-md cursor-pointer hover:bg-danger hover:text-white"
                         >
                           <svg
                             className="w-4 h-4"
@@ -363,7 +363,7 @@ export default function Navbar({
               onClick={handleSignOut}
               disabled={isSigningOut}
               aria-busy={isSigningOut}
-              className={`${primaryButtonClassName} disabled:cursor-wait disabled:opacity-80`}
+              className={`${primaryButtonClassName} disabled:cursor-wait disabled:opacity-80 `}
             >
               {isSigningOut ? 'Saindo...' : 'Sim, sair'}
             </button>

@@ -130,7 +130,7 @@ export default function CreatePartModal({
     >
       <form className={`flex min-h-0 flex-1 flex-col ${dialogContentAnimationClassName}`} onSubmit={handleSubmit}>
         <div className="flex shrink-0 items-center justify-between gap-4 border-b border-default-strong px-4 py-4 sm:px-6">
-          <h2 id="create-part-title" className="m-0 text-xl font-semibold text-heading">
+          <h2 id="create-part-title" className="m-0 text-xl font-semibold text-heading ">
             Criar peça
           </h2>
           <button
