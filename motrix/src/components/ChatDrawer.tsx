@@ -174,7 +174,7 @@ export default function ChatDrawer({ open, onClose }: ChatDrawerProps) {
       aria-labelledby="chat-drawer-title"
       onClose={handleClose}
       onClick={handleBackdropClick}
-      className={`fixed inset-y-0 start-auto end-0 m-0 h-dvh max-h-none w-full max-w-full sm:max-w-md lg:max-w-lg p-0 text-start bg-neutral-primary-soft border-s border-default shadow-lg open:flex open:flex-col backdrop:bg-black/60 backdrop:backdrop-blur-sm ${drawerAnimationClassName}`}
+      className={`fixed inset-y-0 start-auto end-0 m-0 h-dvh max-h-none w-full max-w-full sm:max-w-md lg:max-w-lg overflow-hidden p-0 text-start bg-neutral-primary-soft border-s border-default shadow-lg open:flex open:flex-col backdrop:bg-black/60 backdrop:backdrop-blur-sm ${drawerAnimationClassName}`}
     >
       <div className="relative flex items-center border-b border-default p-4">
         <h5 id="chat-drawer-title" className="m-0 inline-flex items-center text-lg font-medium text-heading">
@@ -223,7 +223,7 @@ export default function ChatDrawer({ open, onClose }: ChatDrawerProps) {
         </button>
       </div>
 
-      <div className="flex flex-1 flex-col overflow-y-auto p-4" aria-live="polite">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4" aria-live="polite">
         {messages.length === 0 && !isSending ? (
           <div className="my-auto flex flex-col items-center gap-6 px-2 py-8 text-center">
             <div className="flex flex-col items-center gap-2">
