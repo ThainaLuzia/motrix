@@ -30,9 +30,7 @@
     color-scheme: dark;
     color: var(--text);
     background-color: var(--bg);
-    background-image: radial-gradient(var(--dot) 1px, transparent 1px);
-    background-size: 22px 22px;
-    background-attachment: fixed;
+    /* Os pontos do fundo são desenhados por <DotBackground /> (reagem ao mouse). */
     font-synthesis: none;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;

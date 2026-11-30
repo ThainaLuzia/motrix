@@ -1,5 +1,6 @@
 import { useState, type CSSProperties, type ReactNode, type TransitionEvent } from 'react'
 import styles from './RevealTransition.module.css'
+import DotBackground from './DotBackground'
 
 /** Ponto (coordenadas da viewport) de onde o círculo da 2ª tela nasce. */
 export interface RevealOrigin {
@@ -58,6 +59,7 @@ export default function RevealTransition({ open, origin, first, second }: Reveal
         {first}
       </div>
       <div className={styles.second} inert={!open} onTransitionEnd={handleTransitionEnd}>
+        <DotBackground />
         <div className={styles.frame}>{second}</div>
       </div>
     </div>

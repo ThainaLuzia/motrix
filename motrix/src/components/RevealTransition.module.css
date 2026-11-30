@@ -46,10 +46,8 @@
   inset: 0;
   z-index: 10;
   overflow: auto;
-  /* Mesmo fundo pontilhado do :root (index.css); alinhado à viewport, já que é fixed em inset 0. */
+  /* Cobre a 1ª tela; os pontos vêm de um <DotBackground /> próprio (ver RevealTransition.tsx). */
   background-color: var(--bg);
-  background-image: radial-gradient(var(--dot) 1px, transparent 1px);
-  background-size: 22px 22px;
   visibility: hidden;
   pointer-events: none;
   clip-path: circle(0px at var(--rt-ox) var(--rt-oy));
